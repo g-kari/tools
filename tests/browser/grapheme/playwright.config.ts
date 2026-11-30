@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-/** Six existing scenarios against real components in pinned, sandboxed Chromium. */
+// Hosted Ubuntu can sandbox runner-installed Chrome via the OS's Chrome profile.
+const hostedLinux = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_OS === "Linux";
+
+/** Six existing scenarios against real components in sandboxed Chromium. */
 export default defineConfig({
   testDir: ".",
   testMatch: "grapheme.spec.ts",
@@ -24,6 +27,7 @@ export default defineConfig({
   ],
   use: {
     ...devices["Desktop Chrome"],
+    ...(hostedLinux ? { channel: "chrome" } : {}),
     viewport: { width: 1280, height: 800 },
     baseURL: "http://127.0.0.1:4199",
     serviceWorkers: "block",
