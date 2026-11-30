@@ -1,6 +1,6 @@
 # GitHub Actions Self-Hosted Runner with Playwright support
 # Based on Ubuntu 22.04 for Playwright compatibility
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 # Prevent interactive prompts during installation
 ENV DEBIAN_FRONTEND=noninteractive
