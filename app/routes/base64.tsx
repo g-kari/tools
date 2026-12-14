@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ConversionTool } from "~/components/ConversionTool";
 import { useConversionTool } from "~/hooks/useConversionTool";
 import type { ConversionConfig } from "~/types/converter";
-import { decodeBase64, encodeBase64, validateBase64 } from "~/utils/base64";
+import { BASE64_NOT_TEXT_ERROR, decodeBase64, encodeBase64, validateBase64 } from "~/utils/base64";
 import { SITE_BASE_URL, SITE_OGP_IMAGE } from "../constants/site";
 
 /**
@@ -88,6 +88,17 @@ function Base64Converter() {
       decodeOutputLabel="デコード結果"
       outputMeta={outputMeta}
       error={error}
+      belowInput={
+        mode === "decode" && error === BASE64_NOT_TEXT_ERROR ? (
+          <p className="mb-2 text-sm">
+            画像のデータなら、{" "}
+            <a href="/base64-image" className="underline underline-offset-2">
+              Base64画像デコード
+            </a>
+            を使えます。入力は自動で渡しません。
+          </p>
+        ) : null
+      }
       tips={[
         {
           title: "使い方",
@@ -97,6 +108,7 @@ function Base64Converter() {
             "「⇄ 入れ替え」で出力を入力欄に移動し、モードを反転",
             "「コピー」で変換結果をクリップボードにコピー",
             "UTF-8 に対応（日本語・絵文字も扱えます）",
+            "このツールのデコード結果はテキスト専用です。画像には「Base64画像デコード」を使ってください。",
           ],
         },
       ]}
