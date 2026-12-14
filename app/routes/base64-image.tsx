@@ -5,7 +5,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_BASE_URL, SITE_OGP_IMAGE } from "../constants/site";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useToast } from "../components/Toast";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
@@ -120,17 +120,47 @@ function Base64ImageDecoder() {
   const { copy } = useClipboard();
   const { statusRef, announceStatus } = useStatusAnnouncement();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const pendingImageRef = useRef<HTMLImageElement | null>(null);
 
-  /** 入力変化時のハンドラ */
-  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setDecodeInput(e.target.value);
+  const cancelPendingDecode = useCallback(() => {
+    const pending = pendingImageRef.current;
+    pendingImageRef.current = null;
+    if (pending) {
+      pending.onload = null;
+      pending.onerror = null;
+    }
+  }, []);
+
+  useEffect(() => cancelPendingDecode, [cancelPendingDecode]);
+
+  const resetDecodeResult = useCallback(() => {
+    cancelPendingDecode();
     setDecodeError("");
     setDecodePreview("");
     setDetectedMimeType("");
-  }, []);
+    announceStatus("");
+  }, [cancelPendingDecode, announceStatus]);
+
+  /** 入力変化時のハンドラ */
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setDecodeInput(e.target.value);
+      resetDecodeResult();
+    },
+    [resetDecodeResult],
+  );
+
+  const handleMimeChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setDecodeMimeType(e.target.value as MimeType);
+      resetDecodeResult();
+    },
+    [resetDecodeResult],
+  );
 
   /** Base64をデコードして画像プレビューを表示する */
   const handleDecode = useCallback(() => {
+    resetDecodeResult();
     const trimmed = decodeInput.trim();
     if (!trimmed) {
       showToast("Base64文字列を入力してください", "error");
@@ -158,11 +188,12 @@ function Base64ImageDecoder() {
       return;
     }
 
-    // 画像として検証（ハンドラをnullにしてメモリリークを防ぐ）
+    // 遅れて完了した古い読み込みは、現在の入力や結果を変更しない。
     const img = new Image();
+    pendingImageRef.current = img;
     img.onload = () => {
-      img.onload = null;
-      img.onerror = null;
+      if (pendingImageRef.current !== img) return;
+      cancelPendingDecode();
       setDecodePreview(dataUri);
       setDetectedMimeType(mimeType);
       setDecodeError("");
@@ -170,28 +201,31 @@ function Base64ImageDecoder() {
       showToast("デコードが完了しました", "success");
     };
     img.onerror = () => {
-      img.onload = null;
-      img.onerror = null;
-      setDecodePreview("");
-      setDetectedMimeType("");
+      if (pendingImageRef.current !== img) return;
+      cancelPendingDecode();
       const errMsg = "Base64文字列を画像として解釈できませんでした。形式を確認してください";
       setDecodeError(errMsg);
       announceStatus(`エラー: ${errMsg}`);
       showToast("画像のデコードに失敗しました", "error");
     };
     img.src = dataUri;
-  }, [decodeInput, decodeMimeType, showToast, announceStatus]);
+  }, [
+    resetDecodeResult,
+    decodeInput,
+    decodeMimeType,
+    showToast,
+    announceStatus,
+    cancelPendingDecode,
+  ]);
 
   /** 入力と結果をクリアする */
   const handleClear = useCallback(() => {
+    resetDecodeResult();
     setDecodeInput("");
-    setDecodePreview("");
-    setDecodeError("");
-    setDetectedMimeType("");
     setDecodeMimeType("image/png");
     announceStatus("クリアしました");
     textareaRef.current?.focus();
-  }, [announceStatus]);
+  }, [resetDecodeResult, announceStatus]);
 
   /** デコード結果のData URIをコピーする */
   const handleCopyDataUri = useCallback(async () => {
@@ -233,7 +267,7 @@ function Base64ImageDecoder() {
               id="decodeMimeType"
               className="select-input"
               value={decodeMimeType}
-              onChange={(e) => setDecodeMimeType(e.target.value as MimeType)}
+              onChange={handleMimeChange}
               aria-label="デコード時のMIMEタイプ選択"
             >
               {MIME_TYPE_OPTIONS.map((opt) => (
