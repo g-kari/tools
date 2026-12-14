@@ -7,6 +7,9 @@
 
 import type { DecodeResult, EncodeResult } from "~/types/converter";
 
+export const BASE64_NOT_TEXT_ERROR =
+  "Base64 形式は正しいですが、復元したデータを UTF-8 テキストとして表示できません。";
+
 /**
  * テキストを Base64 にエンコードする
  * @param text - エンコードするテキスト（UTF-8）
@@ -30,14 +33,25 @@ export function encodeBase64(text: string, _options?: Record<string, never>): En
  * @returns デコード結果（成功/失敗の判別可能 union）
  */
 export function decodeBase64(text: string, _options?: Record<string, never>): DecodeResult {
+  let raw: string;
   try {
-    const decoded = decodeURIComponent(escape(atob(text)));
-    const bytes = new TextEncoder().encode(decoded);
-    return { success: true, decoded, bytes };
+    raw = atob(text);
   } catch {
     return {
       success: false,
       error: "無効な Base64 文字列です。入力を確認してください。",
+    };
+  }
+
+  const bytes = Uint8Array.from(raw, (character) => character.charCodeAt(0));
+  try {
+    // 変換元に含まれる UTF-8 BOM も、元の文字列の一部として残す。
+    const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return { success: true, decoded, bytes };
+  } catch {
+    return {
+      success: false,
+      error: BASE64_NOT_TEXT_ERROR,
     };
   }
 }
