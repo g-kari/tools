@@ -209,7 +209,14 @@ function Base64ImageDecoder() {
       showToast("画像のデコードに失敗しました", "error");
     };
     img.src = dataUri;
-  }, [resetDecodeResult, decodeInput, decodeMimeType, showToast, announceStatus, cancelPendingDecode]);
+  }, [
+    resetDecodeResult,
+    decodeInput,
+    decodeMimeType,
+    showToast,
+    announceStatus,
+    cancelPendingDecode,
+  ]);
 
   /** 入力と結果をクリアする */
   const handleClear = useCallback(() => {

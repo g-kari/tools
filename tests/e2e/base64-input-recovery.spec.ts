@@ -87,6 +87,9 @@ const secondPng =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3l8AAAAASUVORK5CYII=";
 const firstUri = "data:image/png;base64," + png;
 const secondUri = "data:image/png;base64," + secondPng;
+const imageDecodeButton = "Base64文字列を画像としてデコード";
+const imageCopyButton = "Data URIをクリップボードにコピー";
+const imageAnnouncement = 'div[role="status"][aria-live="polite"][aria-atomic="true"]';
 
 type ControlledDecode = Window & {
   finishSyntheticDecode?: (index: number, result: "load" | "error") => void;
@@ -127,7 +130,7 @@ test.describe("Base64 image decode uses only the latest input", () => {
     await page.goto("/base64-image");
     // A preliminary empty submit confirms the application is hydrated before testing races.
     await expect(async () => {
-      await page.getByRole("button", { name: "Base64文字列を画像としてデコード" }).click();
+      await page.getByRole("button", { name: imageDecodeButton }).click();
       await expect(page.locator("#decodeInput")).toBeFocused({ timeout: 1000 });
     }).toPass({ timeout: 8000 });
   });
@@ -135,7 +138,7 @@ test.describe("Base64 image decode uses only the latest input", () => {
   for (const action of ["clear", "edit", "format", "invalid"] as const) {
     test("discards queued image completion after " + action, async ({ page }) => {
       const input = page.locator("#decodeInput");
-      const decode = page.getByRole("button", { name: "Base64文字列を画像としてデコード" });
+      const decode = page.getByRole("button", { name: imageDecodeButton });
       await input.fill(action === "format" ? png : firstUri);
       await decode.click();
 
@@ -156,15 +159,13 @@ test.describe("Base64 image decode uses only the latest input", () => {
 
       await page.evaluate(async () => {
         (window as ControlledDecode).finishSyntheticDecode?.(0, "load");
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
       });
       await expect(page.locator(".base64-decode-preview img")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Data URIをクリップボードにコピー" })).toHaveCount(
-        0,
-      );
-      const announcement = page.locator('div[role="status"][aria-live="polite"][aria-atomic="true"]');
+      await expect(page.getByRole("button", { name: imageCopyButton })).toHaveCount(0);
+      const announcement = page.locator(imageAnnouncement);
       if (action === "clear") await expect(announcement).toHaveText("クリアしました");
       else if (action === "invalid") await expect(announcement).toContainText("エラー:");
       else await expect(announcement).toHaveText("");
@@ -172,11 +173,9 @@ test.describe("Base64 image decode uses only the latest input", () => {
   }
 
   for (const obsoleteResult of ["load", "error"] as const) {
-    test("keeps the latest PNG when an older decode completes with " + obsoleteResult, async ({
-      page,
-    }) => {
+    test(`latest PNG survives stale ${obsoleteResult}`, async ({ page }) => {
       const input = page.locator("#decodeInput");
-      const decode = page.getByRole("button", { name: "Base64文字列を画像としてデコード" });
+      const decode = page.getByRole("button", { name: imageDecodeButton });
       await input.fill(firstUri);
       await decode.click();
       await input.fill(secondUri);
@@ -187,16 +186,14 @@ test.describe("Base64 image decode uses only the latest input", () => {
 
       await page.evaluate(async (oldResult) => {
         (window as ControlledDecode).finishSyntheticDecode?.(0, oldResult);
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
       }, obsoleteResult);
       await expect(image).toHaveAttribute("src", secondUri);
       await expect(page.locator("#decode-error-msg")).toHaveCount(0);
-      await expect(page.locator('div[role="status"][aria-live="polite"][aria-atomic="true"]')).toHaveText(
-        "デコードが完了しました",
-      );
-      await page.getByRole("button", { name: "Data URIをクリップボードにコピー" }).click();
+      await expect(page.locator(imageAnnouncement)).toHaveText("デコードが完了しました");
+      await page.getByRole("button", { name: imageCopyButton }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(secondUri);
     });
   }
