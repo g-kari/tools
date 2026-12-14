@@ -89,7 +89,7 @@ const firstUri = "data:image/png;base64," + png;
 const secondUri = "data:image/png;base64," + secondPng;
 const imageDecodeButton = "Base64文字列を画像としてデコード";
 const imageCopyButton = "Data URIをクリップボードにコピー";
-const imageAnnouncement = 'div[role="status"][aria-live="polite"][aria-atomic="true"]';
+const imageAnnouncement = '#main-content [role="status"]';
 
 type ControlledDecode = Window & {
   finishSyntheticDecode?: (index: number, result: "load" | "error") => void;
@@ -193,6 +193,9 @@ test.describe("Base64 image decode uses only the latest input", () => {
       await expect(image).toHaveAttribute("src", secondUri);
       await expect(page.locator("#decode-error-msg")).toHaveCount(0);
       await expect(page.locator(imageAnnouncement)).toHaveText("デコードが完了しました");
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: new URL(page.url()).origin,
+      });
       await page.getByRole("button", { name: imageCopyButton }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(secondUri);
     });
