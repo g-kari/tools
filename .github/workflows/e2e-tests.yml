@@ -44,10 +44,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-output
-          path: |
-            dist/
-            .wrangler/
-            wrangler.jsonc
+          path: .cloudflare/output/v1/
+          if-no-files-found: error
           include-hidden-files: true
           retention-days: 1
 
@@ -84,18 +82,13 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
+          path: .cloudflare/output/v1/
 
       - name: Debug artifact structure
         run: |
-          echo "=== Current directory ==="
-          pwd
-          echo "=== Directory contents ==="
-          ls -la
-          echo "=== dist contents ==="
-          ls -la dist/ || echo "dist not found"
-          echo "=== .wrangler contents ==="
-          ls -la .wrangler/ || echo ".wrangler not found"
-          ls -la .wrangler/deploy/ || echo ".wrangler/deploy not found"
+          test -f .cloudflare/output/v1/config.json
+          test -f .cloudflare/output/v1/workers/default/worker.config.json
+          ls -la .cloudflare/output/v1/
 
       - name: Install dependencies
         run: npm ci
