@@ -2,7 +2,7 @@
 
 各ページの `SITE_OGP_IMAGE` は `https://tools.0g0.xyz/ogp-default.png` を参照します。
 配信用の実体は `public/ogp-default.png`（1200 × 630、PNG）です。Vite の public
-ディレクトリから `dist/client/ogp-default.png` にコピーされ、通常の静的アセットとして
+ディレクトリから `.cloudflare/output/v1/workers/default/assets/ogp-default.png` にコピーされ、通常の静的アセットとして
 配信されます。画像生成サービスや実行時の画像処理は不要です。
 
 ## 編集と書き出し
@@ -30,7 +30,7 @@ PNG はコミット済みなので、通常のビルドや CI に Inkscape / フ
 ## 検証
 
 - `vp test run tests/unit/site-metadata.test.ts`：参照 URL、PNG の実体・寸法、メタデータとの一致
-- `vp build`：`dist/client/ogp-default.png` が生成されること
+- `vp build`：`.cloudflare/output/v1/workers/default/assets/ogp-default.png` が生成されること
 - プレビュー起動後、`CI=true BASE_URL=http://127.0.0.1:8788 vp exec playwright test tests/e2e/share-image.spec.ts --project=chromium`：SSR メタデータ、HTTP 200 / image/png、ブラウザでの画像デコード
 
 本番確認では `/top` の `og:image` と `twitter:image` の参照先を開き、HTTP 200、

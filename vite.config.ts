@@ -18,7 +18,6 @@ export default defineConfig({
     }),
     cloudflare({
       persistState: true,
-      configPath: "./wrangler.jsonc",
       viteEnvironment: { name: "ssr" },
     }),
     {
@@ -39,6 +38,8 @@ export default defineConfig({
     },
     tailwindcss(),
   ],
+  // cf は生成された Worker のソースマップを配備時に送信する。旧設定と同じく送信しない。
+  environments: { ssr: { build: { sourcemap: false } } },
   resolve: {
     tsconfigPaths: true,
     alias: {

@@ -9,6 +9,9 @@ test -f /sys/fs/cgroup/cgroup.controllers
 test -x /usr/bin/bwrap
 test -x /usr/bin/prlimit
 test -x /usr/bin/setpriv
+# workerd loads the public system CA bundle even with external network isolated.
+test -r /etc/ssl/certs/ca-certificates.crt
+test -s /etc/ssl/certs/ca-certificates.crt
 node_bin=$(dirname "$(readlink -f "$(command -v node)")")
 node_root=$(dirname "${node_bin}")
 [[ "${node_root}" == /opt/hostedtoolcache/node/*/x64 ]]
@@ -53,6 +56,8 @@ sudo /bin/bash -euo pipefail -c 'printf "%s\n" "$$" > "$1/cgroup.procs"; grep -q
   --ro-bind /usr /usr --ro-bind "${node_root}" "${node_root}" \
   --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
   --dir /etc --ro-bind /etc/ld.so.cache /etc/ld.so.cache --ro-bind /etc/fonts /etc/fonts \
+  --dir /etc/ssl --dir /etc/ssl/certs \
+  --ro-bind /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt \
   --ro-bind "${PWD}" /source \
   --size 4096 --tmpfs /source/.git --remount-ro /source/.git \
   --ro-bind "${HOME}/.cache/ms-playwright" /browsers \
@@ -72,3 +77,4 @@ sudo /bin/bash -euo pipefail -c 'printf "%s\n" "$$" > "$1/cgroup.procs"; grep -q
   /bin/bash /source/tests/browser/json-flatten/inside-isolated.sh
 
 echo "Isolated Flatten validation exited successfully. No sandbox-generated files are retained."
+

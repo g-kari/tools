@@ -138,6 +138,9 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+# Cloudflare Vite build and generated types
+/.cloudflare/
+
 # Wrangler
 .wrangler/
 .dev.vars
