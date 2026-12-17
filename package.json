@@ -75,8 +75,8 @@
     "jsdom": "^31.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vite-plus": "1.8.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0",
     "vitest": "5.1.2",
     "wait-on": "^9.5.1",
     "wrangler": "^4.165.0"
@@ -94,7 +94,7 @@
     "protobufjs": "^8.0.2",
     "seroval": "^1.6.8",
     "undici": ">=7.30.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
     "vitest": "5.1.2"
   },
   "packageManager": "npm@12.2.3"
