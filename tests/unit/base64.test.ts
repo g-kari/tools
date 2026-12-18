@@ -87,6 +87,25 @@ describe("Base64 Encode/Decode Functions", () => {
       expect(result.success).toBe(false);
     });
 
+    it("distinguishes malformed Base64 from valid Base64 containing invalid UTF-8", () => {
+      expect(decodeBase64("SGV=sG8")).toEqual({
+        success: false,
+        error: "無効な Base64 文字列です。入力を確認してください。",
+      });
+      expect(decodeBase64("/w==")).toEqual({
+        success: false,
+        error: "Base64 形式は正しいですが、復元したデータを UTF-8 テキストとして表示できません。",
+      });
+    });
+
+    it("preserves an encoded UTF-8 BOM and original byte count", () => {
+      expect(decodeBase64("77u/aGk=")).toEqual({
+        success: true,
+        decoded: "\uFEFFhi",
+        bytes: Uint8Array.of(0xef, 0xbb, 0xbf, 0x68, 0x69),
+      });
+    });
+
     it("should decode base64 string without padding", () => {
       expectDecoded("SGVsbG8", "Hello");
     });
