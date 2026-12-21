@@ -79,7 +79,7 @@
     "vite-plus": "1.11.0",
     "vitest": "5.1.2",
     "wait-on": "^9.5.1",
-    "wrangler": "^4.165.0"
+    "wrangler": "^4.176.0"
   },
   "overrides": {
     "@imgly/background-removal": {
