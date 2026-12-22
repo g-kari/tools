@@ -31,9 +31,30 @@ jobs:
 
       - name: patch / minor は auto-merge 有効化
         if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
-        run: gh pr merge --auto --merge "$PR_URL"
+        run: |
+          if [[ -z "$DEPENDENCY_NAMES" || "$DEPENDENCY_NAMES" == ,* || "$DEPENDENCY_NAMES" == *, ]]; then
+            echo 'Dependency metadata missing; leaving this PR for manual review.'
+            exit 0
+          fi
+          IFS=, read -r -a dependencies <<< "$DEPENDENCY_NAMES"
+          for dependency in "${dependencies[@]}"; do
+            dependency="${dependency//[[:blank:]]/}"
+            if [[ ! "$dependency" =~ ^(@[a-z0-9._-]+/)?[a-z0-9._-]+$ ]]; then
+              echo 'Unexpected dependency metadata; leaving this PR for manual review.'
+              exit 0
+            fi
+            case "$dependency" in
+              vite|vite-plus|@voidzero-dev/vite-plus-*|@vitejs/*|@cloudflare/vite-plugin|rolldown|@rolldown/*)
+                echo 'Vite toolchain updates require manual review.'
+                exit 0
+                ;;
+            esac
+          done
+          gh pr merge --auto --merge --match-head-commit "$PR_HEAD_SHA" "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPENDENCY_NAMES: ${{ steps.metadata.outputs.dependency-names }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: major はコメントのみ（手動レビュー必須）
