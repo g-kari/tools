@@ -169,13 +169,13 @@ function CronParserPage() {
             value={cronInput}
             onChange={(e) => setCronInput(e.target.value)}
             placeholder="* * * * *"
-            aria-describedby={
+            aria-describedby={`cron-day-mode ${
               parseResult?.error
                 ? "cron-error-msg"
                 : parseResult?.isValid
                   ? "cron-desc-msg"
                   : "cron-field-hint"
-            }
+            }`}
             aria-invalid={parseResult && !parseResult.isValid ? "true" : "false"}
             aria-label="Cron式入力フィールド（分 時 日 月 曜日）"
             autoComplete="off"
@@ -185,6 +185,10 @@ function CronParserPage() {
           <span id="cron-field-hint" className="sr-only">
             5フィールド形式（分 時 日 月 曜日）でCron式を入力してください。例: 0 9 * * *
           </span>
+
+          <p id="cron-day-mode" className="text-sm">
+            日と曜日を両方指定すると、両方に一致する日（AND）を計算します。
+          </p>
 
           {/* エラーメッセージ */}
           {parseResult && !parseResult.isValid && (

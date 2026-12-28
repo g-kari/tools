@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, it, expect, vi } from "vite-plus/test";
 import {
   parseCronField,
   parseCronExpression,
@@ -385,5 +385,58 @@ describe("generateDescription", () => {
   it('should return "不明なスケジュール" for wrong field count', () => {
     const result = generateDescription("* * *");
     expect(result).toBe("不明なスケジュール");
+  });
+});
+
+describe("day-of-month and weekday descriptions match each tool's calculation", () => {
+  it("explains /cron AND without changing next dates", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2027, 0, 1, 8, 59, 30));
+      const result = parseCron("0 9 1 * 1");
+      expect(result.description).toContain("かつ");
+      expect(result.description).toContain("AND");
+      expect(
+        result.nextRuns.slice(0, 3).map((d) => [d.getMonth() + 1, d.getDate(), d.getDay()]),
+      ).toEqual([
+        [2, 1, 1],
+        [3, 1, 1],
+        [11, 1, 1],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("explains /cron-parser OR without changing the next dates", () => {
+    const result = describeCronExpression("0 9 1 * 1");
+    expect(result).toContain("または");
+    expect(result).toContain("OR");
+    const times = getNextExecutionTimes("0 9 1 * 1", 4, new Date(2027, 0, 1, 8, 59, 30));
+    expect(times?.map((d) => [d.getMonth() + 1, d.getDate(), d.getDay()])).toEqual([
+      [1, 1, 5],
+      [1, 4, 1],
+      [1, 11, 1],
+      [1, 18, 1],
+    ]);
+  });
+
+  it("OR with either explicitly full day field actually matches every day", () => {
+    for (const input of ["0 9 1-31 * 1", "0 9 1 * 0-6"]) {
+      const descr = describeCronExpression(input);
+      expect(descr).toContain("毎日");
+      expect(
+        getNextExecutionTimes(input, 2, new Date(2027, 0, 1, 8, 59, 30))?.map((d) => d.getDate()),
+      ).toEqual([1, 2]);
+    }
+  });
+
+  it("retains month limits and single-day or single-weekday descriptions", () => {
+    expect(generateDescription("0 9 1 2 1")).toContain("2月");
+    expect(generateDescription("0 9 1 2 1")).toContain("AND");
+    expect(describeCronExpression("0 9 1 2 1")).toContain("2月");
+    expect(describeCronExpression("0 9 1 2 1")).toContain("OR");
+    expect(generateDescription("0 9 * * 1")).not.toContain("AND");
+    expect(describeCronExpression("0 9 1 * *")).not.toContain("OR");
   });
 });

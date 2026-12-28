@@ -110,6 +110,13 @@ export function generateDescription(expression: string): string {
   const hourStr = hour === "*" ? "毎時" : `${hour}時`;
   const minStr = min === "*" ? "毎分" : `${min}分`;
 
+  // parseCron uses legacyMode: false (both day fields must match).
+  // Preserve the schedule and make the conjunction explicit instead of hiding the day field.
+  if (day !== "*" && day !== "?" && weekday !== "*" && weekday !== "?") {
+    const monthPrefix = month === "*" || month === "?" ? "" : `${month}月 `;
+    return `${monthPrefix}日（${day}）かつ曜日（${weekday}）（AND）の ${hourStr}${minStr}に実行`;
+  }
+
   let base = `毎日 ${hourStr}${minStr}に実行`;
 
   // 曜日指定
