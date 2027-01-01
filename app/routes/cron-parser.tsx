@@ -294,7 +294,7 @@ export function describeCronExpression(expr: string): string | null {
   const result = parseCronExpression(expr);
   if (!result.valid || !result.fields) return null;
 
-  const { minute, hour, day, month, weekday } = result.fields;
+  const { minute, hour, day, month, weekday, dayWildcard, weekdayWildcard } = result.fields;
 
   const isAllMinutes = minute.length === 60;
   const isAllHours = hour.length === 24;
@@ -315,16 +315,25 @@ export function describeCronExpression(expr: string): string | null {
     if (monthStr) parts.push(`${monthStr}の`);
   }
 
-  // 曜日
-  if (!isAllWeekdays) {
-    const wdStr = weekday.map((v) => WEEKDAY_NAMES[v]).join("、");
-    parts.push(`曜日（${wdStr}）の`);
-  }
-
-  // 日
-  if (!isAllDays) {
-    const dayStr = formatValues(day, 1, 31);
-    if (dayStr) parts.push(`${dayStr}日の`);
+  // The scheduler uses OR when both day fields are explicitly specified.
+  const useDayOrWeekday = !dayWildcard && !weekdayWildcard;
+  if (useDayOrWeekday) {
+    if (isAllDays || isAllWeekdays) {
+      parts.push("毎日（OR条件で全日一致）");
+    } else {
+      const wdStr = weekday.map((v) => WEEKDAY_NAMES[v]).join("、");
+      const dayStr = formatValues(day, 1, 31);
+      parts.push(`（${dayStr}日または曜日（${wdStr}）（OR））の`);
+    }
+  } else {
+    if (!isAllWeekdays) {
+      const wdStr = weekday.map((v) => WEEKDAY_NAMES[v]).join("、");
+      parts.push(`曜日（${wdStr}）の`);
+    }
+    if (!isAllDays) {
+      const dayStr = formatValues(day, 1, 31);
+      if (dayStr) parts.push(`${dayStr}日の`);
+    }
   }
 
   // 時
@@ -485,9 +494,9 @@ function CronParser() {
               value={cronInput}
               onChange={(e) => setCronInput(e.target.value)}
               placeholder="例: 0 9 * * 1-5"
-              aria-describedby={
+              aria-describedby={`cron-day-mode ${
                 validationError ? "cron-error" : description ? "cron-description" : "cron-help"
-              }
+              }`}
               aria-invalid={validationError ? "true" : "false"}
               aria-label="Cron式入力フィールド（分 時 日 月 曜日）"
               autoComplete="off"
@@ -496,6 +505,10 @@ function CronParser() {
             <span id="cron-help" className="sr-only">
               5フィールド形式（分 時 日 月 曜日）でCron式を入力してください。例: 0 9 * * 1-5
             </span>
+
+            <p id="cron-day-mode" className="text-sm">
+              日と曜日を両方指定すると、どちらかに一致する日（OR）を計算します。
+            </p>
 
             {/* バリデーションエラー */}
             {validationError && (
